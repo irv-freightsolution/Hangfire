@@ -1,0 +1,34 @@
+trigger: none
+pr: none
+
+pool:
+  vmImage: 'windows-latest'        # net451/net46 + MSMQ assemblies require Windows
+
+variables:
+  feed: 'FreightSolution/precompiled-libs'
+
+steps:
+  - checkout: self
+    fetchDepth: 0                  # full history in case the build tooling reads git
+
+  - task: UseDotNet@2
+    displayName: 'Install .NET 8 SDK'
+    inputs:
+      packageType: sdk
+      version: '8.0.x'
+
+  - task: NuGetAuthenticate@1
+
+  - powershell: |
+      .\build.bat
+      if ($LASTEXITCODE -ne 0) { throw "Hangfire build failed (exit $LASTEXITCODE)" }
+    displayName: 'Build & pack (psake + ILRepack -> internalizes Cronos)'
+
+  - task: NuGetCommand@2
+    displayName: 'Push to Azure Artifacts'
+    inputs:
+      command: push
+      packagesToPush: 'build/*.nupkg'        # Hangfire.Build output folder
+      nuGetFeedType: internal
+      publishVstsFeed: '$(feed)'
+      allowPackageConflicts: true            # = --skip-duplicate

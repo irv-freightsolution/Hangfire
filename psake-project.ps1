@@ -27,7 +27,7 @@ Task Test -Depends Merge -Description "Run unit and integration tests against me
     Exec { dotnet test -c Release --no-build -p:TestTfmsInParallel=false "tests\Hangfire.SqlServer.Msmq.Tests" }
 }
 
-Task Collect -Depends Test -Description "Copy all artifacts to the build folder." {
+Task Collect -Depends Merge -Description "Copy all artifacts to the build folder." {
     Collect-Assembly "Hangfire.Core" "net451"
     Collect-Assembly "Hangfire.SqlServer" "net451"
     Collect-Assembly "Hangfire.SqlServer.Msmq" "net451"
@@ -69,7 +69,7 @@ Task Collect -Depends Test -Description "Copy all artifacts to the build folder.
 }
 
 Task Pack -Depends Collect -Description "Create NuGet packages and archive files." {
-    $version = Get-PackageVersion
+    $version = "101.8.23"   # vendored fork: +100 on major so it never collides with official Hangfire versions
 
     Create-Package "Hangfire" $version
     Create-Package "Hangfire.Core" $version
@@ -82,6 +82,6 @@ Task Pack -Depends Collect -Description "Create NuGet packages and archive files
 }
 
 Task Sign -Depends Pack -Description "Sign artifacts." {
-    $version = Get-PackageVersion
+    $version = "101.8.23"   # vendored fork: +100 on major so it never collides with official Hangfire versions
     Sign-ArchiveContents "Hangfire-$version" "hangfire"
 }
